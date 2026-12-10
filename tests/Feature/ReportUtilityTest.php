@@ -332,6 +332,8 @@ it('names the oldest unfinished scan, and counts the rest', function () {
 });
 
 it('carries the time and the zone across midnight, as the axis does', function () {
+    // The report only charts recent scans, so keep the fixture in its window.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-07 12:00:00'));
     app(ReportDatabase::class)->install();
     page('one', '<img src="/a.jpg">');
 

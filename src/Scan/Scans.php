@@ -582,8 +582,9 @@ final class Scans
             ->when($scope->sites !== [], fn ($q) => $q->whereIn('a11y_issue_states.site', $scope->sites))
             ->when($scope->collections !== [], fn ($q) => $q->whereIn('a11y_scan_pages.collection', $scope->collections))
             ->select(['a11y_issue_states.fingerprint', 'a11y_issue_states.site', 'a11y_issue_states.path', 'a11y_issue_states.url'])
-            ->orderBy('a11y_issue_states.fingerprint')
-            ->chunk(500, function (Collection $states) use ($met, $scope, $scan, $now) {
+            // Closing a state removes it from this query. An offset would skip
+            // rows that shifted into the chunk just processed.
+            ->chunkById(500, function (Collection $states) use ($met, $scope, $scan, $now) {
                 $gone = $states
                     ->filter(fn ($s) => ! $met->has(Fingerprint::page($s->site, $s->path)))
                     ->filter(fn ($s) => $scope->excludeUrls === [] || ! Str::is($scope->excludeUrls, $s->url))
@@ -597,7 +598,7 @@ final class Scans
                         'updated_by' => null,
                     ]);
                 }
-            });
+            }, 'a11y_issue_states.fingerprint', 'fingerprint');
     }
 
     /**

@@ -539,6 +539,25 @@ it('marks a moved page as removed and its new address as new', function () {
     expect($second->diff)->toMatchArray(['new' => 1, 'fixed' => 0, 'unchanged' => 0]);
 });
 
+it('closes issues on removed pages past the first batch', function () {
+    $images = implode('', array_map(
+        fn (int $index) => '<img src="/missing-alt-'.$index.'.jpg">',
+        range(1, 501),
+    ));
+    page('removed', $images);
+    page('retained', '<img src="/retained.jpg">');
+    runScan();
+
+    expect(IssueState::where('path', '/removed')->where('status', IssueState::OPEN)->count())->toBe(501);
+
+    removePage('removed');
+    $scan = runScan();
+
+    expect($scan->status)->toBe(Scan::COMPLETE)
+        ->and(IssueState::where('path', '/removed')->where('status', IssueState::PAGE_REMOVED)->count())->toBe(501)
+        ->and(IssueState::where('path', '/retained')->firstOrFail()->status)->toBe(IssueState::OPEN);
+});
+
 it('does not call a page removed when the scan could not have met it', function () {
     page('one', '<img src="/a.jpg">');
     page('post', '<img src="/b.jpg">', collection: 'posts');
